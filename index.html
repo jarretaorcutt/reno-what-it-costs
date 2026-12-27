@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>What It Costs to Live in Reno</title>
 <link rel="canonical" href="https://jarretaorcutt.github.io/reno-what-it-costs/">
+<meta name="author" content="Jarret Orcutt">
 <meta name="description" content="A 3D night flyover of the Reno-Sparks valley with real rent, home prices and the hourly wage you need, ZIP by ZIP. Data from Zillow, Redfin and the Q3 2026 apartment survey.">
 <meta property="og:title" content="What It Costs to Live in Reno">
 <meta property="og:description" content="Real rent, home prices and the hourly wage you need, ZIP by ZIP, on a 3D map of the Reno-Sparks valley.">
@@ -203,6 +204,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   .detail { top: calc(var(--bar-h) + var(--safe-t) + 6px); left: max(8px, var(--safe-l)); right: max(8px, var(--safe-r)); width: auto; max-height: calc(100dvh - var(--bar-h) - var(--safe-t) - var(--bottom-clear) - 6px); background: rgba(10, 20, 29, 0.94); }
 }
 .slot-inline { display: contents; }
+.by { margin: 14px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); } .sheet .by { display: none; }
+@media (max-width: 899.98px) { .panel .by { display: none; } .sheet .by { display: block; margin: 0; } }
 </style>
 </head>
 <body>
@@ -242,6 +245,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
       <button id="explore" class="pill">Fly it yourself</button>
       <button id="open-sources" class="pill src">Sources<span class="long"> &amp; limits</span></button>
     </div>
+    <p class="by">An independent project by Jarret Orcutt.</p>
   </div>
 </header>
 
@@ -276,6 +280,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
         <p class="key">Ring at each column: <em>green</em> = median fits your wage, <strong>red</strong> = it does not.</p>
       </div>
     </div>
+    <p class="by">An independent project by Jarret Orcutt.</p>
   </div>
 </aside>
 
@@ -309,6 +314,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
     <p>ZIP areas are U.S. Census 2020 ZCTAs via TIGERweb. Terrain is from the public Terrarium elevation tiles (USGS and other sources), with heights exaggerated 2.2× for readability. The Truckee River path is from OpenStreetMap contributors. Highways are generalized traces for orientation only.</p>
     <h4>What this is not</h4>
     <p>This is a design sample, not a synchronized market census. Dates differ by ZIP. A refreshed common-date collection would be needed for a current-market edition. Tap any column to see its exact figure, sample size and source page.</p>
+    <p>An independent project by Jarret Orcutt.</p>
   </article>
 </div>
 
