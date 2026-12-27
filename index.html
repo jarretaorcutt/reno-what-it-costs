@@ -1,0 +1,1077 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What It Costs to Live in Reno</title>
+<link rel="canonical" href="https://jarretaorcutt.github.io/reno-what-it-costs/">
+<meta name="description" content="A 3D night flyover of the Reno-Sparks valley with real rent, home prices and the hourly wage you need, ZIP by ZIP. Data from Zillow, Redfin and the Q3 2026 apartment survey.">
+<meta property="og:title" content="What It Costs to Live in Reno">
+<meta property="og:description" content="Real rent, home prices and the hourly wage you need, ZIP by ZIP, on a 3D map of the Reno-Sparks valley.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout v2. Desktop (>=900px): top bar with every instrument, left story panel with a chapter stepper, detail card docked top-right.
+   Phone (<900px): thin top bar + hamburger sheet, translucent story strip under the bar, chapter rail on the right edge, detail sheet under the bar.
+   Nothing important sits in the bottom 80px at any size (hosts like Netlify float their own button there). */
+:root {
+  --night: #09121a;
+  --panel: rgba(10, 20, 29, 0.78);
+  --line: rgba(190, 220, 230, 0.16);
+  --ghost: #e8f1f3;
+  --muted: #94a9b2;
+  --river: #62d3e4;
+  --amber: #f3b956;
+  --coral: #ff6b5b;
+  --ok: #7ee0a0;
+  --display: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", Consolas, ui-monospace, monospace;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --bar-h: 60px;
+  --panel-w: 360px;
+  --bottom-clear: 90px;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+body { background: var(--night); color: var(--ghost); font-family: var(--body); overflow: hidden; }
+#scene { position: fixed; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+.hud { position: fixed; z-index: 2; pointer-events: none; }
+.hud > * { pointer-events: auto; }
+button { font-family: inherit; }
+
+/* ---- top bar ---- */
+.topbar { position: fixed; z-index: 6; top: 0; left: 0; right: 0; height: calc(var(--bar-h) + var(--safe-t)); padding: var(--safe-t) max(16px, var(--safe-r)) 0 max(16px, var(--safe-l)); display: flex; align-items: center; gap: 18px; background: var(--panel); border-bottom: 1px solid var(--line); backdrop-filter: blur(12px); }
+.brand { flex: none; width: 188px; min-width: 0; }
+.brand .eyebrow { font: 500 9.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand h1 { margin: 4px 0 0; font: 800 18px/0.95 var(--display); letter-spacing: .01em; text-transform: uppercase; }
+.brand h1 span { color: var(--amber); }
+.menu-btn { display: none; }
+.sheet { flex: 1; min-width: 0; display: flex; align-items: center; gap: 18px; }
+.sheet-close { display: none; }
+.seg { display: grid; grid-template-columns: 1fr 1fr 1fr; background: rgba(255,255,255,.05); border-radius: 7px; padding: 3px; flex: none; }
+.seg button { font: 600 13px/1 var(--body); letter-spacing: .04em; color: var(--muted); background: none; border: 0; border-radius: 5px; padding: 9px 12px; cursor: pointer; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--ghost); color: var(--night); }
+.wage { flex: none; width: 190px; }
+.wage label { display: flex; justify-content: space-between; align-items: baseline; font: 500 10px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.wage output { font: 800 19px/1 var(--display); color: var(--ghost); letter-spacing: .02em; }
+.wage input { width: 100%; margin: 6px 0 0; display: block; accent-color: var(--amber); }
+.wage-explain p { margin: 0 0 6px; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.wage-explain p b { color: var(--ghost); font-weight: 600; font-variant-numeric: tabular-nums; }
+.wage-explain .key { font-size: 12px; line-height: 1.4; color: var(--muted); }
+.wage-explain .key em { font-style: normal; color: var(--ok); } .wage-explain .key strong { font-weight: 500; color: var(--coral); }
+.legend { flex: none; width: 230px; display: grid; gap: 5px; }
+.legend .bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; height: 8px; }
+.legend .bar i { border-radius: 2px; }
+.legend .ticks { display: grid; grid-template-columns: repeat(5, 1fr); font: 400 9px/1.2 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.legend .ticks span { white-space: nowrap; overflow: hidden; }
+.tb-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
+.pill { font: 600 12.5px/1 var(--body); letter-spacing: .04em; color: var(--ghost); background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 999px; padding: 10px 14px; cursor: pointer; white-space: nowrap; }
+.pill:hover { border-color: rgba(232,241,243,.45); }
+.pill.primary { background: var(--ghost); color: var(--night); border-color: var(--ghost); }
+.pill.src { background: none; border-color: transparent; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; padding-inline: 8px; }
+
+/* ---- left story panel ---- */
+.panel { position: fixed; z-index: 4; top: calc(var(--bar-h) + var(--safe-t)); bottom: 0; left: 0; width: var(--panel-w); display: flex; flex-direction: column; background: rgba(10, 20, 29, 0.9); border-right: 1px solid var(--line); backdrop-filter: blur(12px); transition: transform .3s ease; }
+body.panel-collapsed .panel { transform: translateX(-100%); }
+body.panel-collapsed .panel-scroll { visibility: hidden; transition: visibility 0s .3s; }
+.panel-toggle { position: absolute; left: 100%; top: 12px; width: 26px; height: 46px; padding: 0; border: 1px solid var(--line); border-left: 0; border-radius: 0 9px 9px 0; background: rgba(10, 20, 29, 0.9); color: var(--ghost); font-size: 14px; cursor: pointer; backdrop-filter: blur(12px); }
+.panel-toggle span { display: inline-block; transition: transform .3s; }
+body.panel-collapsed .panel-toggle span { transform: rotate(180deg); }
+.panel-scroll { flex: 1; min-height: 0; overflow: auto; margin-bottom: 80px; padding: 14px 18px 16px max(18px, var(--safe-l)); overscroll-behavior: contain; }
+.panel-nav { display: flex; gap: 8px; margin-bottom: 14px; }
+.panel-nav .pill { flex: 1; padding: 10px 8px; }
+.tour-pick { display: grid; gap: 6px; margin-bottom: 12px; }
+.tour-pick label { font: 500 10px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.tour-pick select { width: 100%; font: 600 13px/1 var(--body); color: var(--ghost); background: #13222e; border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; }
+.slot:empty { display: none; }
+.panel .wage-explain, .panel .legend { margin-bottom: 14px; }
+.panel .legend { width: 100%; }
+.chapters { list-style: none; margin: 0 0 16px; padding: 0; max-height: 30vh; overflow: auto; border-block: 1px solid var(--line); }
+.chapters button { width: 100%; display: grid; grid-template-columns: 26px 1fr; align-items: baseline; gap: 4px; text-align: left; padding: 7px 8px; background: none; border: 0; border-left: 2px solid transparent; color: var(--muted); font: 500 13px/1.25 var(--body); cursor: pointer; }
+.chapters button:hover { color: var(--ghost); background: rgba(255,255,255,.04); }
+.chapters button .n { font: 500 11px/1 var(--mono); font-variant-numeric: tabular-nums; }
+.chapters button[aria-current="true"] { color: var(--ghost); background: rgba(98,211,228,.12); border-left-color: var(--river); }
+.chapters button[aria-current="true"] .n { color: var(--river); }
+.story-head { display: flex; align-items: center; gap: 8px; }
+.story .eyebrow { font: 500 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--river); display: flex; justify-content: space-between; gap: 8px; }
+.story h2 { margin: 10px 0 8px; font: 800 clamp(24px, 2.1vw, 30px)/1 var(--display); text-transform: uppercase; letter-spacing: .01em; text-wrap: balance; }
+.story p { margin: 0; font-size: 14.5px; line-height: 1.55; color: #c9d7dc; max-width: 62ch; }
+.story p b { color: var(--ghost); font-weight: 600; }
+.story .fig { color: var(--amber); font-weight: 600; font-variant-numeric: tabular-nums; }
+.story .meter { height: 2px; background: var(--line); margin-top: 14px; border-radius: 2px; overflow: hidden; }
+.story .meter i { display: block; height: 100%; width: 0; background: var(--river); }
+.strip-toggle { display: none; }
+.rail { display: none; }
+
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--river); outline-offset: 2px; }
+
+/* ---- detail card: docked top-right under the bar, never at the bottom ---- */
+.detail { position: fixed; z-index: 5; top: calc(var(--bar-h) + var(--safe-t) + 12px); right: max(16px, var(--safe-r)); width: min(320px, calc(100vw - 32px)); max-height: calc(100dvh - var(--bar-h) - var(--safe-t) - var(--bottom-clear) - 12px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; backdrop-filter: blur(12px); }
+.detail .zip { font: 500 11px/1 var(--mono); letter-spacing: .14em; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+.detail .zip button { background: none; border: 0; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; padding: 4px 6px; }
+.detail h3 { margin: 6px 0 12px; font: 800 26px/1 var(--display); text-transform: uppercase; }
+.detail dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; margin: 0; font-size: 13px; }
+.detail dt { color: var(--muted); }
+.detail dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; min-width: 0; }
+.detail .links { display: flex; gap: 14px; margin-top: 12px; font-size: 12.5px; flex-wrap: wrap; }
+.detail a { color: var(--river); }
+
+.sources { z-index: 20; inset: 0; background: rgba(5, 10, 15, .72); display: grid; place-items: center; padding-block: 24px; padding-left: max(16px, var(--safe-l)); padding-right: max(16px, var(--safe-r)); pointer-events: auto; }
+.sources article { width: min(640px, 100%); max-height: 86vh; overflow: auto; background: #0e1a24; border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; font-size: 13.5px; line-height: 1.6; color: #c9d7dc; }
+.sources h3 { margin: 0 0 10px; font: 800 28px/1 var(--display); text-transform: uppercase; color: var(--ghost); }
+.sources h4 { margin: 16px 0 4px; font: 500 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--river); }
+.sources p { margin: 0 0 8px; }
+.sources a { color: var(--river); }
+.sources .close { float: right; }
+
+.loading { z-index: 30; inset: 0; display: grid; place-items: center; background: var(--night); font: 500 12px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); pointer-events: auto; }
+
+/* ---- narrower desktop: legend moves from the bar into the panel (see layoutSlots) ---- */
+@media (max-width: 1199.98px) {
+  .brand { width: 132px; }
+  .brand .eyebrow { display: none; }
+  .brand h1 { margin: 0; }
+  .topbar, .sheet { gap: 12px; }
+  .seg button { padding: 9px 9px; font-size: 12px; letter-spacing: 0; }
+  .wage { width: 150px; }
+  .pill { padding: 9px 11px; }
+  .pill.src .long { display: none; }
+}
+
+/* ---- phone ---- */
+@media (max-width: 899.98px) {
+  :root { --bar-h: 48px; }
+  .topbar { gap: 10px; justify-content: space-between; }
+  .brand { width: auto; flex: 1; }
+  .brand .eyebrow { display: none; }
+  .brand h1 { margin: 0; font-size: 19px; white-space: nowrap; }
+  .brand h1 br { display: none; }
+  .menu-btn { display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 10px; color: var(--ghost); cursor: pointer; }
+  .menu-btn svg { width: 20px; height: 20px; display: block; }
+  .menu-btn .x { display: none; }
+  .menu-btn[aria-expanded="true"] .bars { display: none; }
+  .menu-btn[aria-expanded="true"] .x { display: block; }
+  .sheet { position: absolute; top: 100%; left: 0; right: 0; z-index: 7; display: flex; flex-direction: column; align-items: stretch; gap: 14px; padding: 14px max(16px, var(--safe-r)) 16px max(16px, var(--safe-l)); background: rgba(10, 20, 29, 0.97); border-bottom: 1px solid var(--line); border-radius: 0 0 14px 14px; max-height: calc(100dvh - var(--bar-h) - var(--safe-t) - var(--bottom-clear)); overflow: auto; overscroll-behavior: contain; box-shadow: 0 14px 30px rgba(0,0,0,.45); visibility: hidden; opacity: 0; transform: translateY(-12px); transition: opacity .2s, transform .2s, visibility 0s .2s; }
+  .sheet.open { visibility: visible; opacity: 1; transform: none; transition: opacity .2s, transform .2s; }
+  .sheet-close { display: none; place-items: center; align-self: flex-end; width: 36px; height: 36px; margin: -4px -4px -8px 0; padding: 0; background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--ghost); font-size: 22px; line-height: 1; cursor: pointer; }
+  .seg button { padding: 12px 0; font-size: 13px; }
+  .seg { width: 100%; }
+  .wage, .legend { width: 100%; }
+  .wage input { margin-top: 10px; }
+  .tb-actions { margin-left: 0; width: 100%; gap: 8px; }
+  .tb-actions .pill { flex: 1; text-align: center; padding: 12px 10px; }
+  .pill.src .long { display: inline; }
+  .pill.src { text-decoration: none; border-color: var(--line); background: rgba(255,255,255,.04); color: var(--ghost); }
+
+  /* panel becomes the ghostly strip under the bar */
+  .panel { top: calc(var(--bar-h) + var(--safe-t) + 6px); bottom: auto; left: max(8px, var(--safe-l)); right: max(8px, var(--safe-r)); width: auto; max-height: 30vh; background: rgba(6, 12, 18, 0.5); backdrop-filter: blur(16px) saturate(1.1); border: 1px solid rgba(190,220,230,.12); border-radius: 12px; transform: none !important; transition: none; }
+  body.panel-collapsed .panel-scroll { visibility: visible; }
+  .panel-toggle, .panel-nav, .chapters, .panel .tour-pick, .panel .wage-explain, .panel .legend { display: none !important; }
+  .panel-scroll { padding: 10px 12px 12px; max-height: 30vh; margin-bottom: 0; }
+  .story h2 { margin: 6px 0 6px; font-size: 21px; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+  .story p { font-size: 13.5px; line-height: 1.5; color: #dbe6ea; text-shadow: 0 1px 6px rgba(0,0,0,.7); }
+  .story .eyebrow { font-size: 10px; flex: 1; }
+  .strip-toggle { display: grid; place-items: center; flex: none; width: 34px; height: 28px; padding: 0; background: rgba(255,255,255,.08); border: 1px solid var(--line); border-radius: 8px; color: var(--ghost); cursor: pointer; }
+  .strip-toggle svg { width: 14px; height: 14px; transition: transform .2s; }
+  .story.collapsed .strip-toggle svg { transform: rotate(180deg); }
+  .story.collapsed .eyebrow, .story.collapsed #ch-body, .story.collapsed .meter { display: none; }
+  .story.collapsed h2 { margin: 0; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .story .story-head h2 { flex: 1; min-width: 0; }
+  body:has(#detail:not([hidden])) .panel { display: none; }
+
+  /* chapter rail, right edge, thumb height, clear of the bottom */
+  .rail { position: fixed; z-index: 4; right: max(6px, var(--safe-r)); top: calc(50% + 20px); transform: translateY(-50%); max-height: calc(100dvh - var(--bar-h) - var(--bottom-clear) - 40px); overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 4px; background: rgba(6, 12, 18, 0.45); border: 1px solid rgba(190,220,230,.1); border-radius: 999px; backdrop-filter: blur(10px); }
+  .rail button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: rgba(10,20,29,.7); color: var(--ghost); font: 600 11px/1 var(--mono); cursor: pointer; flex: none; }
+  .rail .rail-chapters { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .rail .rail-chapters button[aria-current="true"] { background: var(--river); border-color: var(--river); color: var(--night); }
+  .rail .rail-chapters.dotty { gap: 0; }
+  .rail .rail-chapters.dotty button { width: 32px; height: 17px; border: 0; background: none; border-radius: 0; font-size: 0; }
+  .rail .rail-chapters.dotty button::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: rgba(232,241,243,.4); }
+  .rail .rail-chapters.dotty button[aria-current="true"] { width: 32px; height: 32px; border-radius: 50%; background: var(--river); border: 1px solid var(--river); font-size: 11px; margin-block: 2px; }
+  .rail .rail-chapters.dotty button[aria-current="true"]::before { display: none; }
+  .rail .rail-play { background: var(--ghost); color: var(--night); border-color: var(--ghost); font-size: 12px; }
+
+  /* detail sheet under the bar, in place of the strip */
+  .detail { top: calc(var(--bar-h) + var(--safe-t) + 6px); left: max(8px, var(--safe-l)); right: max(8px, var(--safe-r)); width: auto; max-height: calc(100dvh - var(--bar-h) - var(--safe-t) - var(--bottom-clear) - 6px); background: rgba(10, 20, 29, 0.94); }
+}
+.slot-inline { display: contents; }
+</style>
+</head>
+<body>
+
+
+<canvas id="scene" aria-label="3D fly-over of Reno and Sparks with price columns over each ZIP code"></canvas>
+
+<header class="topbar" id="topbar">
+  <div class="brand">
+    <div class="eyebrow">Reno · Sparks · Nov 2026</div>
+    <h1>What it costs <br><span>to live here</span></h1>
+  </div>
+  <button class="menu-btn" id="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="sheet">
+    <svg class="bars" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg>
+    <svg class="x" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>
+  </button>
+  <div class="sheet" id="sheet">
+    <button class="sheet-close" id="sheet-close" aria-label="Close menu">×</button>
+    <div class="seg" role="group" aria-label="Price to show">
+      <button id="mode-rent" aria-pressed="true">House rent</button>
+      <button id="mode-apt" aria-pressed="false">Apartment</button>
+      <button id="mode-buy" aria-pressed="false">Buy</button>
+    </div>
+    <div class="wage">
+      <label for="wage">Your hourly wage <output id="wage-out">$12.00</output></label>
+      <input id="wage" type="range" min="12" max="120" step="0.25" value="12">
+    </div>
+    <div class="slot-inline" id="slot-explain-sheet"></div>
+    <div class="slot-inline" id="slot-legend-sheet">
+      <div class="legend" id="legend">
+        <div class="bar" id="legend-bar"></div>
+        <div class="ticks" id="legend-ticks"></div>
+      </div>
+    </div>
+    <div class="slot-inline" id="slot-tour-sheet"></div>
+    <div class="tb-actions">
+      <button id="explore" class="pill">Fly it yourself</button>
+      <button id="open-sources" class="pill src">Sources<span class="long"> &amp; limits</span></button>
+    </div>
+  </div>
+</header>
+
+<aside class="panel" id="panel" aria-label="The story">
+  <button class="panel-toggle" id="panel-toggle" aria-label="Hide story panel" aria-expanded="true" aria-controls="panel-scroll"><span aria-hidden="true">‹</span></button>
+  <div class="panel-scroll" id="panel-scroll">
+    <div class="panel-nav" role="group" aria-label="Tour controls">
+      <button id="prev" class="pill" aria-label="Previous chapter">Back</button>
+      <button id="play" class="pill primary">Pause</button>
+      <button id="next" class="pill" aria-label="Next chapter">Next</button>
+    </div>
+    <div class="slot" id="slot-tour-panel">
+      <div class="tour-pick" id="tour-pick"><label for="tour">Story</label><select id="tour"></select></div>
+    </div>
+    <ol class="chapters" id="chapters" aria-label="Chapters"></ol>
+    <section class="story" id="story">
+      <div class="story-text" aria-live="polite">
+        <div class="eyebrow"><span id="ch-eyebrow"></span><span id="ch-count"></span></div>
+        <div class="story-head">
+          <h2 id="ch-title"></h2>
+          <button class="strip-toggle" id="strip-toggle" aria-label="Collapse story text" aria-expanded="true"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l4-4 4 4"/></svg></button>
+        </div>
+        <p id="ch-body"></p>
+      </div>
+      <div class="meter"><i id="ch-meter"></i></div>
+    </section>
+    <div class="slot" id="slot-legend-panel"></div>
+    <div class="slot" id="slot-explain-panel">
+      <div class="wage-explain" id="wage-explain">
+        <p id="wage-read"></p>
+        <p class="note">Full time, 2,080 hours a year. Affordable means 30% of gross pay or less.</p>
+        <p class="key">Ring at each column: <em>green</em> = median fits your wage, <strong>red</strong> = it does not.</p>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<nav class="rail" id="rail" aria-label="Chapters">
+  <button id="r-prev" aria-label="Previous chapter">▲</button>
+  <div class="rail-chapters" id="rail-chapters"></div>
+  <button id="r-next" aria-label="Next chapter">▼</button>
+  <button id="r-play" class="rail-play" aria-label="Pause tour">❚❚</button>
+</nav>
+
+<aside class="detail" id="detail" hidden>
+  <div class="zip"><span id="d-zip"></span><button id="d-close" aria-label="Close details">×</button></div>
+  <h3 id="d-name"></h3>
+  <dl id="d-list"></dl>
+  <div class="links" id="d-links"></div>
+</aside>
+
+<div class="hud sources" id="sources" hidden>
+  <article role="dialog" aria-modal="true" aria-labelledby="src-h">
+    <button class="close" id="close-sources" style="background:none;border:1px solid var(--line);color:var(--ghost);border-radius:999px;padding:6px 12px;cursor:pointer">Close</button>
+    <h3 id="src-h">Sources &amp; limits</h3>
+    <h4>House rents</h4>
+    <p>319 fixed monthly prices from Zillow house-rental listing pages, one per address, each with a street address inside the mapped ZIP. Captured November 23, 2026 from indexed pages of different ages. Medians are shown only where a ZIP has at least five listings. Fees, bedrooms, size and furnishing are not normalized. Rental lights are scattered at random inside their ZIP; no address is plotted.</p>
+    <h4>Home sales</h4>
+    <p>Median completed-sale price, all home types, from each ZIP's Redfin housing-market report. Three-month windows ending August, September or October 2026, as labeled on each ZIP. These describe the mix of homes sold, not any one home's value.</p>
+    <h4>Apartments</h4>
+    <p>Johnson Perkins Griffin, Reno/Sparks Apartment Survey, Q3 2026 (July to September): 124 market-rate properties of 80+ units; affordable, student and senior projects excluded. Base rents are averages across each area's mix of unit sizes. Regional averages: studio $1,462, one-bedroom $1,701, 2 bed / 2 bath $2,105. Survey areas are not ZIP codes, so apartment columns stand at approximate area locations and the ZIP outlines go quiet in that view. Apartment and house columns share one height scale, so they can be compared directly.</p>
+    <h4>Wages</h4>
+    <p>Nevada minimum wage $12.00 per hour, effective since July 1, 2024 (<a href="https://labor.nv.gov/uploadedFiles/labornvgov/content/Employer/26.06.29%20-%202026%20Minimum%20Wage%20Bulletin.pdf" target="_blank" rel="noopener">Labor Commissioner 2026 bulletin</a>). Affordability uses the common 30%-of-gross-income rule.</p>
+    <h4>Geography</h4>
+    <p>ZIP areas are U.S. Census 2020 ZCTAs via TIGERweb. Terrain is from the public Terrarium elevation tiles (USGS and other sources), with heights exaggerated 2.2× for readability. The Truckee River path is from OpenStreetMap contributors. Highways are generalized traces for orientation only.</p>
+    <h4>What this is not</h4>
+    <p>This is a design sample, not a synchronized market census. Dates differ by ZIP. A refreshed common-date collection would be needed for a current-market edition. Tap any column to see its exact figure, sample size and source page.</p>
+  </article>
+</div>
+
+<div class="hud loading" id="loading">Loading the valley…</div>
+
+<script>
+addEventListener('error', e => { const l = document.getElementById('loading'); if (l && !l.hidden) l.textContent = 'The scene could not start: ' + e.message; });
+addEventListener('unhandledrejection', e => { const l = document.getElementById('loading'); if (l && !l.hidden) l.textContent = 'The scene could not start: ' + (e.reason && e.reason.message || e.reason); });
+</script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+
+// ---------- Reference data that lives with the maps ----------
+const NAMES = {
+  '89508':'Cold Springs','89506':'North Valleys','89441':'Spanish Springs','89436':'Wingfield / N. Sparks',
+  '89433':'Sun Valley','89439':'Verdi / Mogul','89523':'Somersett / NW Reno','89503':'Old Northwest',
+  '89512':'Northeast Reno','89431':'Central Sparks','89434':'East Sparks / Vista','89501':'Downtown Reno',
+  '89509':'Old Southwest','89519':'Caughlin Ranch','89502':'SE Reno / Airport','89511':'SW Reno / Galena',
+  '89521':'SE Reno / Damonte'};
+const ANCHORS = {'89508':[-119.96,39.717],'89506':[-119.848,39.69],'89441':[-119.684,39.69],
+  '89436':[-119.673,39.605],'89433':[-119.777,39.607],'89439':[-119.994,39.53],'89523':[-119.914,39.537],
+  '89503':[-119.844,39.546],'89512':[-119.800,39.552],'89431':[-119.751,39.543],'89434':[-119.653,39.543],
+  '89501':[-119.813,39.526],'89509':[-119.833,39.498],'89519':[-119.865,39.487],'89502':[-119.735,39.49],
+  '89511':[-119.889,39.433],'89521':[-119.683,39.395]};
+const ROADS = [
+  [[-120.04,39.51],[-120.008,39.526],[-119.982,39.511],[-119.929,39.515],[-119.88,39.52],[-119.854,39.531],[-119.82,39.535],[-119.78,39.538],[-119.74,39.534],[-119.7,39.528],[-119.65,39.535],[-119.58,39.548],[-119.45,39.575],[-119.28,39.60]],
+  [[-119.79,39.544],[-119.784,39.525],[-119.78,39.50],[-119.783,39.477],[-119.776,39.454],[-119.773,39.428],[-119.77,39.397],[-119.779,39.365],[-119.80,39.33],[-119.819,39.27]],
+  [[-119.795,39.546],[-119.808,39.562],[-119.834,39.589],[-119.866,39.616],[-119.895,39.64],[-119.918,39.673],[-119.96,39.697],[-119.99,39.743],[-120.01,39.79],[-120.03,39.93]]];
+const RAMP = ['#2f8d9b','#60bbb0','#c6d583','#f3b956','#f26a4e'];
+const GHOST = '#8a99a3';
+const CUTS = { rent: [2500,3000,3500,4500], apt: [1500,1750,1950,2050], buy: [450000,600000,800000,1000000] };
+const TICKS = { rent: ['<$2.5K','$2.5–3K','$3–3.5K','$3.5–4.5K','$4.5K+'], apt: ['<$1.5K','$1.5–1.75K','$1.75–1.95K','$1.95–2.05K','$2.05K+'], buy: ['<$450K','$450–600K','$600–800K','$800K–1M','$1M+'] };
+// Johnson Perkins Griffin Q3 2026 survey areas. Positions are approximate area centers, not survey boundaries.
+const APTS = [
+  ['Northwest Reno', 1985, 77, 1.46, 5341, [-119.862, 39.548]],
+  ['Northeast Reno', 1677, -8, 2.03, 1676, [-119.785, 39.556]],
+  ['W. Sparks / N. Valleys', 1709, 52, 2.46, 4236, [-119.79, 39.60]],
+  ['East Sparks', 2102, 36, 1.04, 6046, [-119.705, 39.548]],
+  ['West Reno', 1860, 48, 2.23, 358, [-119.86, 39.518]],
+  ['Southwest Reno', 1696, 30, 1.99, 1254, [-119.84, 39.495]],
+  ['Brinkby / Grove', 1344, 26, 1.24, 886, [-119.805, 39.503]],
+  ['Airport', 1743, 103, 0.26, 784, [-119.765, 39.505]],
+  ['Lakeridge', 1996, 29, 1.24, 1376, [-119.828, 39.474]],
+  ['South Reno', 1983, 97, 1.79, 8505, [-119.79, 39.44]],
+  ['Downtown Urban', 1936, 143, 3.46, 2194, [-119.812, 39.527]],
+].map(([name, rent, change, vacancy, units, at]) => ({ key: 'apt:' + name, name, rent, change, vacancy, units, at }));
+const APT = Object.fromEntries(APTS.map(a => [a.key, a]));
+const isApt = k => k.startsWith('apt:');
+const MODE_NAME = { rent: 'House rent', apt: 'Apartment rent', buy: 'Home sale' };
+const MIN_WAGE = 12;
+const HOURS_YEAR = 2080;
+
+const state = { mode: 'rent', wage: MIN_WAGE, chapter: 0, playing: !REDUCED, exploring: false, focus: null, wageRings: false };
+
+// ---------- Load ----------
+const data = await (await fetch('data.json')).json();
+await Promise.all(['800 80px "Big Shoulders Display"','600 26px "IBM Plex Sans"','400 22px "IBM Plex Mono"'].map(f => document.fonts.load(f).catch(() => {})));
+
+const [W, S, E, N] = data.height.bounds;
+const GX = data.height.w, GY = data.height.h;
+const LONC = (W + E) / 2, LATC = (S + N) / 2;
+const KX = Math.cos(LATC * Math.PI / 180) * 1113.2;   // scene units are 100 m
+const KZ = 1105.4;
+const EX = 2.2, BASE = 1150;
+const WU = (E - W) * KX, HU = (N - S) * KZ;
+const px = lon => (lon - LONC) * KX;
+const pz = lat => -(lat - LATC) * KZ;
+
+const raw = Uint8Array.from(atob(data.height.b64), c => c.charCodeAt(0));
+const elev = new Float32Array(GX * GY);
+const dv = new DataView(raw.buffer);
+for (let i = 0; i < GX * GY; i++) elev[i] = dv.getUint16(i * 2, true);
+function elevAt(lon, lat) {
+  const fx = (lon - W) / (E - W) * (GX - 1), fy = (N - lat) / (N - S) * (GY - 1);
+  const x = Math.max(0, Math.min(GX - 2, Math.floor(fx))), y = Math.max(0, Math.min(GY - 2, Math.floor(fy)));
+  const ax = Math.min(1, Math.max(0, fx - x)), ay = Math.min(1, Math.max(0, fy - y));
+  const g = (i, j) => elev[j * GX + i];
+  return (g(x, y) * (1 - ax) + g(x + 1, y) * ax) * (1 - ay) + (g(x, y + 1) * (1 - ax) + g(x + 1, y + 1) * ax) * ay;
+}
+const groundY = (lon, lat) => (elevAt(lon, lat) - BASE) / 100 * EX;
+
+// ---------- Renderer, scene, camera ----------
+const canvas = $('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#09121a');
+scene.fog = new THREE.FogExp2('#09121a', 0.00105);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 9000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.47; controls.minDistance = 6; controls.maxDistance = 1400;
+
+scene.add(new THREE.HemisphereLight('#a9c4d8', '#0a0f14', 1.1));
+const sun = new THREE.DirectionalLight('#ffe2c0', 2.4); sun.position.set(-600, 260, -150); scene.add(sun);
+const fill = new THREE.DirectionalLight('#6fa3c8', 0.5); fill.position.set(500, 200, 400); scene.add(fill);
+
+// ---------- Terrain with a painted map texture ----------
+const TEX = 2048;
+const mapCanvas = document.createElement('canvas'); mapCanvas.width = mapCanvas.height = TEX;
+const mctx = mapCanvas.getContext('2d');
+const tx = lon => (lon - W) / (E - W) * TEX, ty = lat => (N - lat) / (N - S) * TEX;
+
+const elevCanvas = document.createElement('canvas'); elevCanvas.width = GX; elevCanvas.height = GY;
+{
+  const ec = elevCanvas.getContext('2d'), img = ec.createImageData(GX, GY);
+  const stops = [[1150,[22,33,41]],[1500,[30,44,52]],[1900,[46,60,66]],[2300,[74,86,90]],[2700,[128,138,140]],[3300,[196,204,206]]];
+  for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) {
+    const h = elev[j * GX + i];
+    let k = 0; while (k < stops.length - 2 && h > stops[k + 1][0]) k++;
+    const t = Math.max(0, Math.min(1, (h - stops[k][0]) / (stops[k + 1][0] - stops[k][0])));
+    const c = stops[k][1].map((v, n) => v + (stops[k + 1][1][n] - v) * t);
+    const hx = elev[j * GX + Math.min(GX - 1, i + 1)] - elev[j * GX + Math.max(0, i - 1)];
+    const hy = elev[Math.min(GY - 1, j + 1) * GX + i] - elev[Math.max(0, j - 1) * GX + i];
+    const shade = Math.max(0.55, Math.min(1.35, 1 - (hx * 0.7 - hy * 0.4) / 260));
+    const o = (j * GX + i) * 4;
+    img.data[o] = c[0] * shade; img.data[o + 1] = c[1] * shade; img.data[o + 2] = c[2] * shade; img.data[o + 3] = 255;
+  }
+  ec.putImageData(img, 0, 0);
+}
+
+// A flag is active when its kind matches the layer: apartment areas in 'apt', ZIPs otherwise.
+const activeIn = (k, mode = state.mode) => isApt(k) === (mode === 'apt');
+function value(k, mode = state.mode) {
+  if (isApt(k)) return APT[k].rent;
+  const s = data.stats[k];
+  return mode === 'buy' ? s.sale_median : s.rent_display;
+}
+function binColor(k, mode = state.mode) {
+  const v = value(k, mode);
+  if (v == null) return GHOST;
+  return RAMP[CUTS[isApt(k) ? 'apt' : mode].filter(c => v >= c).length];
+}
+function ringPath(ctx, poly) {
+  for (const ring of poly) ring.forEach(([lon, lat], i) => i ? ctx.lineTo(tx(lon), ty(lat)) : ctx.moveTo(tx(lon), ty(lat)));
+}
+function paintMap() {
+  mctx.globalAlpha = 1; mctx.imageSmoothingQuality = 'high';
+  mctx.drawImage(elevCanvas, 0, 0, TEX, TEX);
+  for (const [z, polys] of Object.entries(data.zones)) {
+    const dim = state.focus && !state.focus.includes(z);
+    mctx.beginPath(); polys.forEach(p => ringPath(mctx, p));
+    const apt = state.mode === 'apt';
+    mctx.fillStyle = apt ? GHOST : binColor(z); mctx.globalAlpha = apt ? 0.08 : dim ? 0.16 : (value(z) == null ? 0.22 : 0.46);
+    mctx.fill('evenodd');
+    mctx.globalAlpha = apt ? 0.3 : dim ? 0.25 : 0.7; mctx.strokeStyle = '#e8f1f3'; mctx.lineWidth = 2.2; mctx.stroke();
+  }
+  mctx.globalAlpha = 0.5; mctx.strokeStyle = '#d7b98a'; mctx.lineWidth = 2.5; mctx.lineJoin = 'round';
+  for (const r of ROADS) { mctx.beginPath(); r.forEach(([a, b], i) => i ? mctx.lineTo(tx(a), ty(b)) : mctx.moveTo(tx(a), ty(b))); mctx.stroke(); }
+  for (const [w, a] of [[16, 0.18], [7, 0.45], [3, 1]]) {
+    mctx.globalAlpha = a; mctx.strokeStyle = '#62d3e4'; mctx.lineWidth = w; mctx.lineCap = 'round';
+    for (const way of data.river) { mctx.beginPath(); way.forEach(([a2, b2], i) => i ? mctx.lineTo(tx(a2), ty(b2)) : mctx.moveTo(tx(a2), ty(b2))); mctx.stroke(); }
+  }
+  mctx.globalAlpha = 1;
+  mapTex.needsUpdate = true;
+}
+const mapTex = new THREE.CanvasTexture(mapCanvas);
+mapTex.colorSpace = THREE.SRGBColorSpace;
+mapTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+const tgeo = new THREE.PlaneGeometry(WU, HU, GX - 1, GY - 1);
+tgeo.rotateX(-Math.PI / 2);
+{
+  const pos = tgeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) pos.setY(i, (elev[i] - BASE) / 100 * EX);
+  tgeo.computeVertexNormals();
+}
+const terrain = new THREE.Mesh(tgeo, new THREE.MeshStandardMaterial({ map: mapTex, roughness: 1, metalness: 0 }));
+scene.add(terrain);
+const skirt = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), new THREE.MeshBasicMaterial({ color: '#0d1820' }));
+skirt.rotation.x = -Math.PI / 2; skirt.position.y = -0.6; scene.add(skirt);
+
+// Stars, outside the fog
+{
+  const n = 1400, p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const th = Math.random() * Math.PI * 2, ph = Math.random() * 0.45 * Math.PI, r = 4200;
+    p[i * 3] = Math.cos(th) * Math.cos(ph) * r; p[i * 3 + 1] = Math.sin(ph) * r + 120; p[i * 3 + 2] = Math.sin(th) * Math.cos(ph) * r;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: '#cfe3ee', size: 1.6, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.7 })));
+}
+
+// ---------- Ghost flags: columns, rings and labels ----------
+function fmt(v, mode) {
+  if (v == null) return '—';
+  if (mode === 'rent') return '$' + Math.round(v).toLocaleString('en-US');
+  return v >= 1e6 ? '$' + (v / 1e6).toFixed(2) + 'M' : '$' + Math.round(v / 1000) + 'K';
+}
+const needWage = rent => rent / (HOURS_YEAR * 0.3 / 12);   // hourly pay where rent = 30% of gross
+const affordRent = w => w * HOURS_YEAR * 0.3 / 12;
+
+const flags = {};
+const clickable = [];
+const colGeo = new THREE.CylinderGeometry(1, 1, 1, 28, 1, true); colGeo.translate(0, 0.5, 0);
+const ringGeo = new THREE.RingGeometry(3.2, 4.6, 48); ringGeo.rotateX(-Math.PI / 2);
+
+function drawLabel(f) {
+  if (isApt(f.z)) return drawAptLabel(f);
+  const { ctx, z } = f, mode = state.mode === 'apt' ? 'rent' : state.mode, v = value(z, mode), col = binColor(z, mode);
+  const s = data.stats[z];
+  ctx.clearRect(0, 0, 512, 232);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = 'rgba(8,16,24,0.72)'; ctx.strokeStyle = col; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(6, 6, 500, 196, 18); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(246, 202); ctx.lineTo(256, 226); ctx.lineTo(266, 202); ctx.fillStyle = col; ctx.fill();
+  ctx.fillStyle = '#94a9b2'; ctx.font = '400 22px "IBM Plex Mono"'; ctx.textAlign = 'left';
+  ctx.fillText(z, 28, 44);
+  ctx.textAlign = 'right'; ctx.fillText(mode === 'rent' ? 'HOUSE RENT / MO' : 'MEDIAN SALE', 484, 44);
+  ctx.textAlign = 'left'; ctx.fillStyle = '#e8f1f3'; ctx.font = '600 28px "IBM Plex Sans"';
+  ctx.fillText(NAMES[z], 28, 80);
+  ctx.font = '800 76px "Big Shoulders Display"'; ctx.fillStyle = v == null ? '#94a9b2' : '#ffffff';
+  ctx.fillText(v == null ? 'NO SAMPLE' : fmt(v, mode), 26, 152);
+  ctx.font = '400 21px "IBM Plex Mono"'; ctx.fillStyle = '#b8c8ce';
+  let sub;
+  if (mode === 'rent') sub = v == null ? (s.rent_n ? `only ${s.rent_n} listings found` : 'no verified house listings') : `needs $${needWage(v).toFixed(2)}/hr · n=${s.rent_n}`;
+  else sub = `${(v / (state.wage * HOURS_YEAR)).toFixed(1)} yrs of pay · ${s.sale_period_end.slice(0, 3).toUpperCase()}`;
+  ctx.fillText(sub, 28, 186);
+  f.tex.needsUpdate = true;
+}
+function drawAptLabel(f) {
+  const { ctx } = f, a = APT[f.z], col = binColor(f.z);
+  ctx.clearRect(0, 0, 512, 232);
+  ctx.fillStyle = 'rgba(8,16,24,0.72)'; ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.setLineDash([14, 8]);
+  ctx.beginPath(); ctx.roundRect(6, 6, 500, 196, 18); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(246, 202); ctx.lineTo(256, 226); ctx.lineTo(266, 202); ctx.fillStyle = col; ctx.fill();
+  ctx.fillStyle = '#94a9b2'; ctx.font = '400 22px "IBM Plex Mono"'; ctx.textAlign = 'left';
+  ctx.fillText('SURVEY AREA', 28, 44);
+  ctx.textAlign = 'right'; ctx.fillText('APT BASE RENT / MO', 484, 44);
+  ctx.textAlign = 'left'; ctx.fillStyle = '#e8f1f3'; ctx.font = '600 28px "IBM Plex Sans"';
+  ctx.fillText(a.name, 28, 80);
+  ctx.font = '800 76px "Big Shoulders Display"'; ctx.fillStyle = '#ffffff';
+  ctx.fillText('$' + a.rent.toLocaleString('en-US'), 26, 152);
+  ctx.font = '400 21px "IBM Plex Mono"'; ctx.fillStyle = '#b8c8ce';
+  ctx.fillText(state.vacancyLabels ? `${a.vacancy}% vacant · ${a.change >= 0 ? '+' : '−'}$${Math.abs(a.change)} vs Q2` : `needs $${needWage(a.rent).toFixed(2)}/hr · ${a.vacancy}% vac`, 28, 186);
+  f.tex.needsUpdate = true;
+}
+
+const FLAG_SITES = [...Object.keys(data.stats).map(z => [z, ANCHORS[z]]), ...APTS.map(a => [a.key, a.at])];
+for (const [z, [lon, lat]] of FLAG_SITES) {
+  const g = groundY(lon, lat);
+  const group = new THREE.Group(); group.position.set(px(lon), g, pz(lat)); scene.add(group);
+  const colMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const col = new THREE.Mesh(colGeo, colMat); col.scale.set(2.4, 1, 2.4); group.add(col);
+  const core = new THREE.Mesh(colGeo, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+  core.scale.set(0.35, 1, 0.35); group.add(core);
+  const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  ring.position.y = 0.4; group.add(ring);
+  const lc = document.createElement('canvas'); lc.width = 512; lc.height = 232;
+  const tex = new THREE.CanvasTexture(lc); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+  sprite.center.set(0.5, 0); sprite.scale.set(26, 26 * 232 / 512, 1); sprite.renderOrder = 10; sprite.userData.zip = z;
+  group.add(sprite); clickable.push(sprite);
+  flags[z] = { z, group, col, core, ring, sprite, ctx: lc.getContext('2d'), tex, h: 0, hTarget: 0, op: 1, opTarget: 1, phase: Math.random() * 6 };
+}
+
+// House and apartment rents share one height scale so their columns compare directly.
+function targetHeight(z) {
+  const v = value(z);
+  if (v == null) return 9;
+  return state.mode === 'buy' ? 10 + v / 1.45e6 * 72 : 10 + v / 6000 * 72;
+}
+function refreshFlags() {
+  for (const f of Object.values(flags)) {
+    const v = value(f.z), c = new THREE.Color(binColor(f.z));
+    f.col.material.color.copy(c); f.core.material.color.copy(c);
+    f.hTarget = state.showColumns && activeIn(f.z) ? targetHeight(f.z) : 0;
+    f.opTarget = state.focus && !state.focus.includes(f.z) ? 0.22 : 1;
+    let rc = c;
+    if (state.wageRings && v != null) {
+      const fits = state.mode === 'buy' ? v <= state.wage * HOURS_YEAR * 3 : v <= affordRent(state.wage); // buying: price within 3x gross income
+      rc = new THREE.Color(fits ? '#7ee0a0' : '#ff6b5b');
+    }
+    f.ring.material.color.copy(rc);
+    f.ghost = v == null;
+    drawLabel(f);
+  }
+}
+
+// ---------- Listing lights ----------
+function pointInPoly(lon, lat, polys) {
+  let inside = false;
+  for (const poly of polys) for (const ring of poly) {
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, yi] = ring[i], [xj, yj] = ring[j];
+      if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+    }
+  }
+  return inside;
+}
+let seed = 180;
+const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const dots = [];
+{
+  const near = 0.035;   // keep lights near the populated part of large rural ZIPs
+  for (const [z, price] of data.listings) {
+    const polys = data.zones[z], [alon, alat] = ANCHORS[z];
+    let lon, lat, tries = 0;
+    do { lon = alon + (rand() - 0.5) * near * 2.4; lat = alat + (rand() - 0.5) * near * 2; tries++; }
+    while (!pointInPoly(lon, lat, polys) && tries < 400);
+    const bin = RAMP[CUTS.rent.filter(c => price >= c).length];
+    dots.push({ x: px(lon), y: groundY(lon, lat) + 0.8, z: pz(lat), c: new THREE.Color(bin), delay: rand() });
+  }
+}
+const dotPos = new Float32Array(dots.length * 3), dotCol = new Float32Array(dots.length * 3);
+dots.forEach((d, i) => { dotPos.set([d.x, d.y + 60, d.z], i * 3); dotCol.set([d.c.r, d.c.g, d.c.b], i * 3); });
+const dotGeo = new THREE.BufferGeometry();
+dotGeo.setAttribute('position', new THREE.BufferAttribute(dotPos, 3));
+dotGeo.setAttribute('color', new THREE.BufferAttribute(dotCol, 3));
+const dotTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); return t;
+})();
+const dotMat = new THREE.PointsMaterial({ size: 7, map: dotTex, vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+const dotCloud = new THREE.Points(dotGeo, dotMat); scene.add(dotCloud);
+let dotT = 0, dotTarget = 0;
+
+// ---------- River flight path ----------
+const riverCurve = (() => {
+  const bins = new Map();
+  for (const way of data.river) for (const [lon, lat] of way) {
+    if (lon < -120.0 || lon > -119.52) continue;
+    const k = Math.round(lon / 0.012);
+    const b = bins.get(k) || [0, 0, 0]; b[0] += lon; b[1] += lat; b[2]++; bins.set(k, b);
+  }
+  const pts = [...bins.entries()].sort((a, b) => a[0] - b[0]).map(([, b]) => {
+    const lon = b[0] / b[2], lat = b[1] / b[2];
+    return new THREE.Vector3(px(lon), groundY(lon, lat), pz(lat));
+  });
+  return new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+})();
+
+// ---------- The stories ----------
+const fig = s => `<span class="fig">${s}</span>`;
+const WIDE = { at: [-119.80, 39.555], d: 470, az: 200, el: 34 };
+const DOWNTOWN = { at: [-119.815, 39.528], d: 150, az: 160, el: 30 };
+const SOUTH = { at: [-119.80, 39.445], d: 190, az: 200, el: 27 };
+const TOURS = {
+  overview: { name: 'What it costs to live here', chapters: [
+    { eyebrow: 'Reno · Sparks', title: 'Do you know what it costs to live here?',
+      body: `This is the valley that holds Reno and Sparks, between the Sierra Nevada and the Virginia Range. About half a million people live in Washoe County. We pulled real prices for every ZIP code and apartment survey area across it.`,
+      shot: { at: [-119.80, 39.55], d: 640, az: 205, el: 34 }, columns: false, dots: false, mode: 'rent' },
+    { eyebrow: 'The river', title: 'Follow the Truckee',
+      body: `The Truckee River leaves Lake Tahoe, passes Verdi, runs through downtown Reno and out past Sparks. Most of the valley grew outward from it.`,
+      river: true, columns: false, dots: false, dwell: 17 },
+    { eyebrow: 'The evidence', title: '319 houses for rent',
+      body: `Each light is one advertised house rental on Zillow, captured ${fig('November 23, 2026')}. We kept only fixed monthly prices with a street address inside the ZIP. Lights are scattered inside their ZIP; no address is plotted.`,
+      shot: { at: [-119.80, 39.55], d: 330, az: 185, el: 52 }, columns: false, dots: true, mode: 'rent' },
+    { eyebrow: 'House rent', title: 'The median house rent, ZIP by ZIP',
+      body: `Each column's height is the median advertised house rent in that ZIP. Gray ghosts are ZIPs with fewer than five listings, where we did not publish a median.`,
+      shot: { at: [-119.80, 39.56], d: 420, az: 200, el: 30 }, columns: true, dots: true, mode: 'rent' },
+    { eyebrow: 'Downtown · 89501', title: 'The center has almost no houses to rent',
+      body: `ZIP 89501 had no verified house listings; downtown rentals are mostly apartments. Homes that do sell here have the region's lowest median: ${fig('$322,905')}.`,
+      shot: DOWNTOWN, focus: ['89501', '89503', '89512', '89509'], columns: true, dots: true, mode: 'rent' },
+    { eyebrow: 'The southwest · 89511', title: '$5,784 a month',
+      body: `In SW Reno and Galena the median advertised house rent is ${fig('$5,784')}. Next door in Caughlin Ranch it is ${fig('$4,975')}. The median home sale in 89511 was ${fig('$1,397,089')}.`,
+      shot: { at: [-119.875, 39.45], d: 240, az: 35, el: 24 }, focus: ['89511', '89519', '89509'], columns: true, dots: true, mode: 'rent' },
+    { eyebrow: 'The North Valleys', title: 'Cheaper means farther out',
+      body: `The lowest medians sit on the northern edge: ${fig('$2,200')} in Cold Springs and ${fig('$2,563')} in the North Valleys, up US-395 from downtown. Sun Valley, between them and the city, had no verified house listings.`,
+      shot: { at: [-119.89, 39.67], d: 175, az: 160, el: 30 }, focus: ['89508', '89506', '89433'], columns: true, dots: true, mode: 'rent' },
+    { eyebrow: 'Sparks', title: 'East of downtown',
+      body: `Central Sparks runs ${fig('$2,250')}. East Sparks and Vista sit at ${fig('$2,450')}. Wingfield Springs and north Sparks climb to ${fig('$2,997')}.`,
+      shot: { at: [-119.71, 39.565], d: 185, az: 215, el: 30 }, focus: ['89431', '89434', '89436', '89441'], columns: true, dots: true, mode: 'rent' },
+    { eyebrow: 'Apartments', title: 'Smaller units, lower columns',
+      body: `Now apartments. The Q3 2026 survey covers 124 large complexes in 11 areas, from ${fig('$1,344')} in Brinkby / Grove to ${fig('$2,102')} in East Sparks. Same height scale as the houses.`,
+      shot: { at: [-119.80, 39.52], d: 300, az: 200, el: 34 }, columns: true, mode: 'apt' },
+    { eyebrow: 'The paycheck', title: 'Minimum wage pays $2,080 a month',
+      body: `Nevada's minimum wage is ${fig('$12.00')} an hour. Full time, that is $2,080 a month before taxes. Housing counts as affordable at 30% of income: ${fig('$624')}. Every ring turns red, apartments included. Move the wage slider to try yours.`,
+      shot: WIDE, columns: true, mode: 'apt', wage: true, setWage: MIN_WAGE, dwell: 15 },
+    { eyebrow: 'Buying', title: 'The median sale, ZIP by ZIP',
+      body: `Columns now show the median completed sale for all home types, from Redfin reports covering three months ending August to October 2026. They run from ${fig('$322,905')} downtown to ${fig('$1,397,089')} in SW Reno. Labels show how many years of full-time pay each one equals.`,
+      shot: { at: [-119.80, 39.56], d: 470, az: 315, el: 34 }, columns: true, mode: 'buy' },
+    { eyebrow: 'What the data says', title: 'This is the world we live in',
+      body: `These numbers are samples: dated, incomplete and labeled that way. They still show the shape of the valley. Where a paycheck lets you live is already drawn on this map. Tap any column for its sources, or pick another story below.`,
+      shot: { at: [-119.80, 39.56], d: 600, az: 180, el: 40 }, columns: true, dots: true, mode: 'rent', wage: true },
+  ]},
+  compare: { name: 'Houses vs apartments', chapters: [
+    { eyebrow: 'Two ways to rent', title: 'Houses and apartments, one scale',
+      body: `The apartment survey covers 11 areas and 124 complexes of 80+ units. Our house sample covers 17 ZIPs and 319 listings. Both use the same column scale here, so heights compare directly.`,
+      shot: WIDE, columns: true, mode: 'apt' },
+    { eyebrow: 'Downtown · apartments', title: '$1,936 for an apartment downtown',
+      body: `Downtown Urban apartments average ${fig('$1,936')}, up ${fig('$143')} since Q2, the biggest jump in the valley.`,
+      shot: DOWNTOWN, focus: ['apt:Downtown Urban', 'apt:Northeast Reno', 'apt:Northwest Reno'], columns: true, mode: 'apt' },
+    { eyebrow: 'Downtown · houses', title: 'Switch to houses and downtown goes dark',
+      body: `We found no verified house for rent in 89501. Around it, houses rent for ${fig('$2,500')} in the Old Northwest and ${fig('$2,648')} in Northeast Reno, where apartments average ${fig('$1,677')}. The house costs ${fig('$971')} more.`,
+      shot: DOWNTOWN, focus: ['89501', '89503', '89512'], columns: true, dots: true, mode: 'rent' },
+    { eyebrow: 'South Reno · apartments', title: 'The biggest apartment market',
+      body: `South Reno holds ${fig('8,505')} surveyed units, the most of any area, averaging ${fig('$1,983')}.`,
+      shot: SOUTH, focus: ['apt:South Reno', 'apt:Lakeridge'], columns: true, mode: 'apt' },
+    { eyebrow: 'South Reno · houses', title: 'Same part of town, far more rent',
+      body: `Houses nearby: ${fig('$3,295')} in Damonte Ranch, ${fig('$5,784')} in Galena. That is ${fig('$1,312')} to ${fig('$3,801')} a month more than the apartment average.`,
+      shot: SOUTH, focus: ['89521', '89511'], columns: true, dots: true, mode: 'rent' },
+    { eyebrow: 'East Sparks', title: 'Where the gap closes',
+      body: `East Sparks has the valley's highest apartment average, ${fig('$2,102')}. A house there runs ${fig('$2,450')}, only ${fig('$348')} more.`,
+      shot: { at: [-119.68, 39.545], d: 150, az: 220, el: 28 }, focus: ['apt:East Sparks'], columns: true, mode: 'apt' },
+    { eyebrow: 'The price of a yard', title: '$350 to $3,800 more a month',
+      body: `Across these pairs, a house rents for roughly $350 to $3,800 a month more than apartments nearby. For a family that needs three bedrooms, the apartment average is not the number that decides where they live.`,
+      shot: WIDE, columns: true, dots: true, mode: 'rent' },
+  ]},
+  paycheck: { name: 'One paycheck', chapters: [
+    { eyebrow: '$12.00 an hour', title: 'One full-time minimum-wage job',
+      body: `It grosses ${fig('$2,080')} a month. At 30%, that covers ${fig('$624')} in rent. Every house median in the valley is red.`,
+      shot: WIDE, columns: true, mode: 'rent', wage: true, setWage: 12 },
+    { eyebrow: '$12.00 an hour', title: 'Apartments are red too',
+      body: `The cheapest apartment area, Brinkby / Grove, averages ${fig('$1,344')}. That is ${fig('65%')} of the whole paycheck before taxes.`,
+      shot: { at: [-119.80, 39.515], d: 260, az: 200, el: 34 }, columns: true, mode: 'apt', wage: true, setWage: 12 },
+    { eyebrow: '$24.00 combined', title: 'Two incomes, still red',
+      body: `Two full-time minimum-wage earners gross ${fig('$4,160')} a month. Affordable rent: ${fig('$1,248')}. Not one apartment area average fits.`,
+      shot: { at: [-119.80, 39.515], d: 260, az: 230, el: 34 }, columns: true, mode: 'apt', wage: true, setWage: 24 },
+    { eyebrow: '$32.75 an hour', title: 'What a one-bedroom takes',
+      body: `The regional one-bedroom average, ${fig('$1,701')}, needs ${fig('$32.71')} an hour. At that wage three of the 11 area averages turn green.`,
+      shot: { at: [-119.80, 39.515], d: 280, az: 260, el: 36 }, columns: true, mode: 'apt', wage: true, setWage: 32.75 },
+    { eyebrow: '$42.50 an hour', title: 'The first house fits',
+      body: `A house median first fits at ${fig('$42.31')} an hour, in Cold Springs, on the region's northern edge.`,
+      shot: { at: [-119.90, 39.64], d: 260, az: 170, el: 34 }, focus: ['89508'], columns: true, mode: 'rent', wage: true, setWage: 42.5 },
+    { eyebrow: '$111.25 an hour', title: 'What SW Reno takes',
+      body: `The median house rent in SW Reno and Galena needs ${fig('$111.23')} an hour at 30% of income. That is about ${fig('$231,000')} a year.`,
+      shot: { at: [-119.875, 39.45], d: 240, az: 35, el: 24 }, focus: ['89511'], columns: true, mode: 'rent', wage: true, setWage: 111.25 },
+    { eyebrow: 'Buying at $12.00', title: '13 to 56 years of pay',
+      body: `The cheapest median sale, ${fig('$322,905')} downtown, equals 12.9 years of minimum-wage gross pay. In SW Reno it is 56 years. A common lending rule caps price near 3× income; downtown would need about ${fig('$51.75')} an hour.`,
+      shot: WIDE, columns: true, mode: 'buy', wage: true, setWage: 12 },
+  ]},
+  tight: { name: 'A tight market', chapters: [
+    { eyebrow: 'Vacancy', title: 'How many doors are open',
+      body: `Across ${fig('32,656')} surveyed apartments, about ${fig('570')} sat empty in Q3 2026, near 1.75%. Labels now show each area's vacancy and its change since Q2.`,
+      shot: WIDE, columns: true, mode: 'apt', vacancy: true },
+    { eyebrow: 'Airport', title: '0.26% vacant',
+      body: `Of ${fig('784')} units, about 2 were empty. Rent rose ${fig('$103')} in one quarter.`,
+      shot: { at: [-119.765, 39.505], d: 110, az: 210, el: 28 }, focus: ['apt:Airport'], columns: true, mode: 'apt', vacancy: true },
+    { eyebrow: 'Downtown Urban', title: 'Most room, biggest jump',
+      body: `Downtown had the highest vacancy, ${fig('3.46%')}, and still the biggest increase, ${fig('+$143')}. More empty units did not mean cheaper rent.`,
+      shot: DOWNTOWN, focus: ['apt:Downtown Urban'], columns: true, mode: 'apt', vacancy: true },
+    { eyebrow: 'Since Q2', title: '10 of 11 areas went up',
+      body: `Only Northeast Reno dipped, by ${fig('$8')}. South Reno, the largest market, rose ${fig('$97')}.`,
+      shot: { at: [-119.80, 39.50], d: 330, az: 160, el: 36 }, columns: true, mode: 'apt', vacancy: true },
+    { eyebrow: 'House listings', title: 'Thin listings are a signal too',
+      body: `319 house listings across 17 ZIPs. Downtown and Sun Valley had none we could verify; Verdi had 3, Spanish Springs 4. In much of the valley there is little to choose from.`,
+      shot: { at: [-119.80, 39.57], d: 380, az: 190, el: 46 }, columns: true, dots: true, mode: 'rent' },
+  ]},
+};
+let tourKey = 'overview';
+let CHAPTERS = TOURS.overview.chapters;
+
+// ---------- Camera rig ----------
+const view = { tgt: new THREE.Vector3(), az: 205, el: 34, d: 640 };
+// Shots are authored as distances for a full-window frame. The visible map is smaller (panel, bars) and we want to be
+// closer to the neighbourhoods, so close shots are pulled in ~25% and the wide overviews 7-16% (they still have to show the whole valley).
+// On a portrait phone the field of view is narrow and labels look huge up close, so the pull-in is eased there.
+const zoomed = d => d * (d >= 600 ? 0.93 : d > 440 ? 0.84 : 0.75) * (innerWidth < 900 ? 1.22 : 1);
+let move = null;   // { from, to, t0, dur } or { river:true, t0, dur }
+function shotToView(s) {
+  const [lon, lat] = s.at;
+  // Aim above the ground so columns and their flags sit mid-frame.
+  const d = zoomed(s.d);
+  return { tgt: new THREE.Vector3(px(lon), groundY(lon, lat) + (s.lift ?? Math.min(46, d * 0.22)), pz(lat)), az: s.az, el: s.el, d };
+}
+function viewFromCamera() {
+  const o = camera.position.clone().sub(controls.target), d = o.length();
+  return { tgt: controls.target.clone(), d, el: Math.asin(o.y / d) * 180 / Math.PI, az: Math.atan2(o.x, -o.z) * 180 / Math.PI };
+}
+function applyView(v) {
+  const a = v.az * Math.PI / 180, e = v.el * Math.PI / 180;
+  camera.position.set(v.tgt.x + Math.sin(a) * Math.cos(e) * v.d, v.tgt.y + Math.sin(e) * v.d, v.tgt.z - Math.cos(a) * Math.cos(e) * v.d);
+  camera.lookAt(v.tgt); controls.target.copy(v.tgt);
+}
+const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+function lerpView(a, b, k) {
+  let daz = ((b.az - a.az + 540) % 360) - 180;
+  return { tgt: a.tgt.clone().lerp(b.tgt, k), az: a.az + daz * k, el: a.el + (b.el - a.el) * k, d: a.d * Math.pow(b.d / a.d, k) };
+}
+
+// ---------- Chapter control ----------
+let chapterStart = 0;
+function dwellOf(ch) { return (ch.dwell || Math.max(10, ch.body.replace(/<[^>]+>/g, '').split(/\s+/).length * 0.33)) * 1000; }
+function goTo(i, { instant = false } = {}) {
+  state.chapter = (i + CHAPTERS.length) % CHAPTERS.length;
+  const ch = CHAPTERS[state.chapter];
+  state.exploring = false; $('explore').textContent = 'Fly it yourself';
+  $('ch-eyebrow').textContent = ch.eyebrow;
+  $('ch-count').textContent = `${state.chapter + 1} / ${CHAPTERS.length}`;
+  $('ch-title').textContent = ch.title;
+  $('ch-body').innerHTML = ch.body;
+  markChapter();
+  if (ch.mode) setMode(ch.mode, false);
+  if (ch.setWage != null) setWage(ch.setWage, false);
+  state.showColumns = ch.columns; state.wageRings = !!ch.wage; state.focus = ch.focus || null;
+  state.vacancyLabels = !!ch.vacancy; state.dotsWanted = !!ch.dots;
+  dotTarget = state.dotsWanted && state.mode === 'rent' ? 1 : 0;
+  closeDetail(); paintMap(); refreshFlags();
+  const from = viewFromCamera();
+  if (ch.river) {
+    const start = riverView(0);
+    move = { from, to: start, t0: performance.now(), dur: instant || REDUCED ? 1 : 3200, then: { river: true, dur: 13000 } };
+  } else {
+    move = { from, to: shotToView(ch.shot), t0: performance.now(), dur: instant || REDUCED ? 1 : 4200 };
+  }
+  chapterStart = performance.now();
+}
+function riverView(t) {
+  const p = riverCurve.getPointAt(Math.min(1, t)), q = riverCurve.getPointAt(Math.min(1, t + 0.09));
+  const dir = q.clone().sub(p); const az = Math.atan2(-dir.x, dir.z) * 180 / Math.PI; // camera sits behind the direction of travel
+  return { tgt: q.clone().setY(q.y + 2), az: az + 18, el: 22, d: 85 };
+}
+function setMode(m, user = true) {
+  state.mode = m;
+  for (const k of ['rent', 'apt', 'buy']) $('mode-' + k).setAttribute('aria-pressed', m === k);
+  $('legend-bar').innerHTML = RAMP.map(c => `<i style="background:${c}"></i>`).join('');
+  $('legend-ticks').innerHTML = TICKS[m].map(t => `<span>${t}</span>`).join('');
+  if (user) {
+    state.showColumns = true; state.focus = null;
+    if (state.mode === 'rent' && state.exploring) state.dotsWanted = true;
+    dotTarget = state.dotsWanted && m === 'rent' ? 1 : 0;
+    closeDetail(); paintMap(); refreshFlags();
+  }
+  updateWageText();
+}
+function setWage(w, user = true) {
+  state.wage = w; $('wage').value = w;
+  $('wage-out').textContent = '$' + Number(w).toFixed(2);
+  if (user) { state.wageRings = true; state.showColumns = true; refreshFlags(); }
+  updateWageText();
+}
+function updateWageText() {
+  const w = state.wage, monthly = w * HOURS_YEAR / 12, ok = affordRent(w);
+  const rents = state.mode === 'apt' ? APTS.map(a => a.rent) : Object.values(data.stats).map(s => s.rent_display).filter(v => v != null);
+  const fits = rents.filter(v => v <= ok).length;
+  const what = state.mode === 'apt' ? 'apartment area averages' : 'house ZIP medians';
+  $('wage-read').innerHTML = state.mode === 'buy'
+    ? `Gross <b>$${Math.round(w * HOURS_YEAR).toLocaleString()}</b>/yr. At 3× income you could borrow toward <b>$${Math.round(w * HOURS_YEAR * 3).toLocaleString()}</b>. Labels show each median sale in years of pay.`
+    : `Gross <b>$${Math.round(monthly).toLocaleString()}</b>/mo. Affordable rent <b>$${Math.round(ok).toLocaleString()}</b>. Fits <b>${fits} of ${rents.length}</b> ${what}.`;
+}
+
+// ---------- UI wiring ----------
+function buildDots() {
+  $('chapters').innerHTML = ''; $('rail-chapters').innerHTML = '';
+  $('rail-chapters').classList.toggle('dotty', CHAPTERS.length > 8);
+  CHAPTERS.forEach((c, i) => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button'; b.title = c.title; b.innerHTML = `<span class="n">${i + 1}</span><span class="t"></span>`; b.lastChild.textContent = c.eyebrow;
+    b.onclick = () => goTo(i); li.appendChild(b); $('chapters').appendChild(li);
+    const r = document.createElement('button');
+    r.type = 'button'; r.textContent = i + 1; r.setAttribute('aria-label', `Chapter ${i + 1}: ${c.eyebrow}`); r.onclick = () => goTo(i); $('rail-chapters').appendChild(r);
+  });
+}
+function markChapter() {
+  for (const list of [$('chapters'), $('rail-chapters')]) [...list.children].forEach((el, n) => {
+    const b = el.tagName === 'LI' ? el.firstChild : el; b.setAttribute('aria-current', n === state.chapter ? 'true' : 'false');
+  });
+  const cur = $('chapters').children[state.chapter], box = $('chapters');
+  if (cur && box.clientHeight) box.scrollTop = Math.max(0, cur.offsetTop - (box.clientHeight - cur.offsetHeight) / 2);
+}
+for (const [k, t] of Object.entries(TOURS)) $('tour').add(new Option(t.name, k));
+$('tour').onchange = e => { e.target.blur(); closeSheet(); tourKey = e.target.value; CHAPTERS = TOURS[tourKey].chapters; buildDots(); goTo(0); setPlaying(!REDUCED); };
+buildDots();
+$('prev').onclick = $('r-prev').onclick = () => goTo(state.chapter - 1);
+$('next').onclick = $('r-next').onclick = () => goTo(state.chapter + 1);
+$('r-play').onclick = () => $('play').click();
+function setPlaying(p) {
+  state.playing = p; $('play').textContent = p ? 'Pause' : 'Play tour'; if (p) chapterStart = performance.now();
+  $('r-play').textContent = p ? '❚❚' : '▶'; $('r-play').setAttribute('aria-label', p ? 'Pause tour' : 'Play tour');
+}
+$('play').onclick = () => { if (state.exploring) { goTo(state.chapter); setPlaying(true); } else setPlaying(!state.playing); };
+$('explore').onclick = () => {
+  closeSheet();
+  if (state.exploring) { goTo(state.chapter); return; }
+  state.exploring = true; setPlaying(false); move = null; state.focus = null; state.showColumns = true;
+  paintMap(); refreshFlags(); $('explore').textContent = 'Back to the tour';
+};
+$('mode-rent').onclick = () => { setMode('rent'); closeSheet(); };
+$('mode-apt').onclick = () => { setMode('apt'); closeSheet(); };
+$('mode-buy').onclick = () => { setMode('buy'); closeSheet(); };
+$('wage').oninput = e => setWage(parseFloat(e.target.value));
+$('open-sources').onclick = () => { closeSheet(); $('sources').hidden = false; setPlaying(false); $('close-sources').focus(); };
+$('close-sources').onclick = () => { $('sources').hidden = true; };
+$('sources').onclick = e => { if (e.target.id === 'sources') $('sources').hidden = true; };
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { $('sources').hidden = true; closeDetail(); closeSheet(); }
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.key === 'ArrowRight') goTo(state.chapter + 1);
+  if (e.key === 'ArrowLeft') goTo(state.chapter - 1);
+  if (e.key === ' ') { e.preventDefault(); $('play').click(); }
+});
+controls.addEventListener('start', () => { if (!state.exploring) { state.exploring = true; setPlaying(false); move = null; $('explore').textContent = 'Back to the tour'; } });
+
+// Hamburger sheet (phone), story strip chevron (phone), panel collapse (desktop)
+const desk = matchMedia('(min-width: 900px)'), wideBar = matchMedia('(min-width: 1200px)');
+function closeSheet() { $('sheet').classList.remove('open'); $('menu-btn').setAttribute('aria-expanded', 'false'); }
+$('menu-btn').onclick = () => { const o = !$('sheet').classList.contains('open'); $('sheet').classList.toggle('open', o); $('menu-btn').setAttribute('aria-expanded', String(o)); };
+$('sheet-close').onclick = () => { closeSheet(); $('menu-btn').focus(); };
+document.addEventListener('pointerdown', e => {
+  if ($('sheet').classList.contains('open') && !$('sheet').contains(e.target) && !$('menu-btn').contains(e.target)) closeSheet();
+}, true);
+$('strip-toggle').onclick = () => {
+  const c = $('story').classList.toggle('collapsed');
+  $('strip-toggle').setAttribute('aria-expanded', String(!c)); $('strip-toggle').setAttribute('aria-label', c ? 'Expand story text' : 'Collapse story text');
+};
+$('panel-toggle').onclick = () => {
+  const c = document.body.classList.toggle('panel-collapsed');
+  $('panel-toggle').setAttribute('aria-expanded', String(!c)); $('panel-toggle').setAttribute('aria-label', c ? 'Show story panel' : 'Hide story panel');
+};
+// Controls that live in different containers by width: story picker, wage explainer, legend.
+function layoutSlots() {
+  const d = desk.matches;
+  $(d ? 'slot-tour-panel' : 'slot-tour-sheet').appendChild($('tour-pick'));
+  $(d ? 'slot-explain-panel' : 'slot-explain-sheet').appendChild($('wage-explain'));
+  $(d && !wideBar.matches ? 'slot-legend-panel' : 'slot-legend-sheet').appendChild($('legend'));
+  if (d) closeSheet();
+  markChapter();
+}
+desk.addEventListener('change', layoutSlots); wideBar.addEventListener('change', layoutSlots);
+layoutSlots();
+
+// Detail card on tap
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let downAt = null;
+canvas.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', e => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
+  const r = canvas.getBoundingClientRect();
+  ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(clickable.filter(s => s.visible), false)[0];
+  if (hit) openDetail(hit.object.userData.zip);
+});
+function openDetail(z) {
+  if (isApt(z)) {
+    const a = APT[z];
+    $('d-zip').textContent = 'APARTMENT SURVEY AREA';
+    $('d-name').textContent = a.name;
+    const rows = [
+      ['Average base rent', '$' + a.rent.toLocaleString() + '/mo'],
+      ['Change since Q2', (a.change >= 0 ? '+$' : '−$') + Math.abs(a.change)],
+      ['Vacancy', a.vacancy + '%'],
+      ['Units surveyed', a.units.toLocaleString()],
+      ['Empty units (approx.)', Math.round(a.units * a.vacancy / 100).toLocaleString()],
+      ['Wage needed (30%)', '$' + needWage(a.rent).toFixed(2) + '/hr'],
+      ['Hours of work at $' + state.wage.toFixed(2), Math.round(a.rent / state.wage) + ' a month'],
+    ];
+    $('d-list').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+    $('d-links').innerHTML = `<span style="color:var(--muted)">Johnson Perkins Griffin Q3 2026 survey · location approximate</span>`;
+    $('detail').hidden = false; setPlaying(false);
+    return;
+  }
+  const s = data.stats[z];
+  $('d-zip').textContent = 'ZIP ' + z;
+  $('d-name').textContent = NAMES[z];
+  const rows = [
+    ['House rent median', s.rent_display != null ? fmt(s.rent_display, 'rent') + '/mo' : (s.rent_n ? `not published (n=${s.rent_n})` : 'no verified listings')],
+    ['Listings sampled', s.rent_n],
+    ['Rent page age', s.rent_page_age],
+    ['Wage needed (30%)', s.rent_display != null ? '$' + needWage(s.rent_display).toFixed(2) + '/hr' : '—'],
+    ['Median sale', '$' + s.sale_median.toLocaleString()],
+    ['Sale window ends', s.sale_period_end],
+    ['Sale in years of pay', (s.sale_median / (state.wage * HOURS_YEAR)).toFixed(1) + ` at $${state.wage.toFixed(2)}`],
+  ];
+  $('d-list').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  $('d-links').innerHTML = `<a href="${s.rent_source}" target="_blank" rel="noopener">Zillow page</a><a href="${s.sale_source}" target="_blank" rel="noopener">Redfin report</a>`;
+  $('detail').hidden = false;
+  setPlaying(false);
+}
+function closeDetail() { $('detail').hidden = true; }
+$('d-close').onclick = closeDetail;
+
+// ---------- Loop ----------
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h;
+  camera.fov = w < 900 ? 58 : 42; camera.updateProjectionMatrix();
+  vo.key = ''; updateViewOffset();
+}
+// Centre the projection in the part of the window the map is actually visible in:
+// right of the story panel and under the top bar (desktop), or under the story strip / detail sheet (phone).
+const vo = { key: '' };
+function updateViewOffset() {
+  const W = innerWidth, H = innerHeight;
+  let L = 0, T = $('topbar').getBoundingClientRect().bottom;
+  if (desk.matches) L = Math.max(0, Math.min($('panel').getBoundingClientRect().right, W * 0.6));
+  else {
+    const r = ($('detail').hidden ? $('panel') : $('detail')).getBoundingClientRect();
+    if (r.height > 0) T = Math.max(T, r.bottom);
+  }
+  const key = [W, H, Math.round(L), Math.round(T)].join();
+  if (key === vo.key) return;
+  vo.key = key;
+  camera.setViewOffset(W, H, -L / 2, -T / 2, W, H);   // shifts the centre to ((L + W) / 2, (T + H) / 2)
+}
+addEventListener('resize', resize); resize();
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.25, (now - last) / 1000); last = now;
+  const t = now / 1000;
+
+  if (move) {
+    if (move.river) {
+      const k = Math.min(1, (now - move.t0) / move.dur);
+      applyView(riverView(k));
+      if (k >= 1) move = null;
+    } else {
+      const k = Math.min(1, (now - move.t0) / move.dur);
+      Object.assign(view, lerpView(move.from, move.to, ease(k)));
+      applyView(view);
+      if (k >= 1) move = move.then ? { river: true, t0: now, dur: move.then.dur } : null;
+    }
+  } else if (!state.exploring) {
+    if (state.playing && !REDUCED && !CHAPTERS[state.chapter].river) { view.az += dt * 1.6; applyView(view); }
+  } else {
+    controls.update();
+  }
+
+  if (!state.exploring) {
+    const ch = CHAPTERS[state.chapter], el = now - chapterStart, dw = dwellOf(ch);
+    $('ch-meter').style.width = (state.playing ? Math.min(100, el / dw * 100) : 0) + '%';
+    if (state.playing && el > dw) goTo(state.chapter + 1);
+  } else $('ch-meter').style.width = '0%';
+
+  for (const f of Object.values(flags)) {
+    f.h += (f.hTarget - f.h) * Math.min(1, dt * 2.6);
+    f.op += (f.opTarget - f.op) * Math.min(1, dt * 4);
+    const hh = Math.max(0.01, f.h), vis = Math.min(1, f.h / 6);
+    f.col.scale.y = hh; f.core.scale.y = hh;
+    const bob = REDUCED ? 0 : Math.sin(t * 1.1 + f.phase) * 0.7;
+    f.sprite.position.y = hh + 2 + bob;
+    f.col.material.opacity = (f.ghost ? 0.1 : 0.26) * f.op * vis;
+    f.core.material.opacity = (f.ghost ? 0.25 : 0.85) * f.op * vis;
+    f.sprite.material.opacity = (f.ghost ? 0.7 : 0.95) * f.op * vis;
+    f.sprite.visible = vis > 0.05;
+    const pulse = REDUCED ? 1 : 1 + 0.25 * Math.sin(t * 2.2 + f.phase);
+    f.ring.scale.setScalar(pulse); f.ring.material.opacity = (state.wageRings ? 0.95 : 0.5) * f.op * vis;
+  }
+
+  const prevDot = dotT;
+  dotT = dotTarget > dotT ? Math.min(dotTarget, dotT + dt * 0.45) : Math.max(dotTarget, dotT - dt * 0.9);
+  dotMat.opacity = Math.min(1, dotT * 1.4);
+  if (dotT !== prevDot) {
+    const p = dotGeo.attributes.position;
+    dots.forEach((d, i) => { const k = Math.max(0, Math.min(1, (dotT - d.delay * 0.5) / 0.5)); p.setY(i, d.y + (1 - ease(k)) * 60); });
+    p.needsUpdate = true;
+  }
+
+  updateViewOffset();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+setMode('rent', false); setWage(MIN_WAGE, false);
+applyView(shotToView({ at: [-119.80, 39.50], d: 1100, az: 200, el: 20 }));
+goTo(0);
+setPlaying(state.playing);
+$('loading').hidden = true;
+requestAnimationFrame(frame);
+</script>
+
+</body>
+</html>
